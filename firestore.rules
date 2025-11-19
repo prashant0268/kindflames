@@ -1,0 +1,63 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Categories - read/write by authenticated users
+    match /categories/{categoryId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated();
+      allow delete: if isAuthenticated();
+    }
+
+    // Materials - read/write by authenticated users
+    match /materials/{materialId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated();
+      allow delete: if isAuthenticated();
+    }
+
+    // Designs - read/write by authenticated users
+    match /designs/{designId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAuthenticated();
+
+      // Design materials subcollection
+      match /materials/{materialId} {
+        allow read, write: if isAuthenticated();
+      }
+    }
+
+    // Settings - read by authenticated, write by authenticated (add admin check later)
+    match /settings/{settingId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated();
+    }
+
+    // Cost history - read by authenticated, write only by Cloud Functions
+    match /costHistory/{historyId} {
+      allow read: if isAuthenticated();
+      allow create: if false; // Only Cloud Functions can create
+      allow update, delete: if false;
+    }
+
+    // Campaign Themes - read/write by authenticated users
+    match /campaignThemes/{themeId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAuthenticated();
+    }
+
+    // Campaign Notes - read/write by authenticated users
+    match /campaignNotes/{noteId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAuthenticated();
+    }
+  }
+}
